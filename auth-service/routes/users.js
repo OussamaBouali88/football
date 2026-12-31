@@ -7,6 +7,13 @@ const router = Router();
 
 router.get('/', async (_req, res) => res.status(200).json({ success: true, users: await User.find() }));
 
+router.get('/:id', async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ success: false, message: 'User Not Found' });
+
+  res.status(200).json({ success: true, user });
+});
+
 router.post('/register', async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -17,7 +24,7 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Role must be either an admin or a player' });
     }
 
-    const exists = await User.findOne({ email });
+    const exists = await User.findOne({ email }).select('+password');
     if (exists) return res.status(409).json({ success: false, message: 'Email already in use' });
 
     const user = await User.create({ name, email, password: await bcrypt.hash(password, 10), role });
@@ -35,7 +42,7 @@ router.post('/login', async (req, res) => {
 
     if (!email?.trim() || !password?.trim()) return res.status(400).json({ success: false, message: 'All Inputs are required' });
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password');
     if (!user) return res.status(401).json({ success: false, message: 'Invalid Credentials' });
 
     const ok = await bcrypt.compare(password, user.password);
