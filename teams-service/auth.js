@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 
 export const authenticate = (req, res, next) => {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return res.status(401).json({ success: false, message: 'Missing Token' });
+  if (!header || !header.startsWith('Bearer ')) return res.status(400).json({ success: false, message: 'Missing Token' });
 
   const token = header.split(' ')[1];
 
