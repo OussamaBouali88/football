@@ -11,6 +11,13 @@ router.get('/', authenticate, async (_req, res) => {
   res.status(200).json({ success: true, players });
 });
 
+router.get('/:id', authenticate, async (req, res) => {
+  const player = await Player.findById(req.params.id);
+  if (!player) return res.status(404).json({ success: false, message: 'Player Not Found' });
+
+  res.status(200).json({ success: true, player });
+});
+
 router.post('/', authenticate, authorize('admin'), async (req, res) => {
   const { name, userId, teamId, position } = req.body;
 
