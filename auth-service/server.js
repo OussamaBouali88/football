@@ -1,8 +1,9 @@
-import 'dotenv/config';
 import express from 'express';
 import connectDB from './db.js';
 import usersRoutes from './routes/users.js';
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+dotenv.config({ path: '../.env' });
 
 connectDB();
 
@@ -20,6 +21,6 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ success: false, message: 'Something went wrong' });
 });
 
-app.listen(process.env.PORT, () => {
-  console.log(`Auth Service running on port: ${process.env.PORT}`);
+app.listen(process.env.AUTH_PORT, () => {
+  console.log(`Auth Service running on port: ${process.env.AUTH_PORT}`);
 });
