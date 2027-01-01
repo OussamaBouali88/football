@@ -5,12 +5,14 @@ import axios from 'axios';
 
 const router = Router();
 
-router.get('/my-payments', authenticate, async (req, res) => {
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
+
+router.get('/my-payments', authenticate, authorize('player'), async (req, res) => {
   let playerRes;
   try {
-    playerRes = await axios.get(`http://localhost:3002/players/user/${req.user.id}`, { headers: { Authorization: req.headers.authorization } });
+    playerRes = await axios.get(`${process.env.TEAMS_URL}/players/user/${req.user.id}`, { headers: { Authorization: req.headers.authorization } });
   } catch (err) {
-    if (err.response) return res.status(err.response.data).json(err.response.data);
+    if (err.response) return res.status(err.response.status).json(err.response.data);
     return res.status(502).json({ success: false, message: 'Teams Service unavailable' });
   }
 
@@ -19,18 +21,20 @@ router.get('/my-payments', authenticate, async (req, res) => {
 });
 
 router.post('/', authenticate, authorize('admin'), async (req, res) => {
-  const { playerId, amount } = req.body;
+  const body = req.body ?? {};
+  const playerId = text(body.playerId);
+  const { amount } = body;
 
-  if (!playerId?.trim() || amount === undefined || amount === null) {
+  if (!playerId || amount === undefined || amount === null) {
     return res.status(400).json({ success: false, message: 'Player ID and Amount are required' });
   }
 
-  if (typeof amount !== 'number' || amount <= 0) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
     return res.status(400).json({ success: false, message: 'Amount must be a positive number' });
   }
 
   try {
-    await axios.get(`http://localhost:3002/players/${playerId}`, { headers: { Authorization: req.headers.authorization } });
+    await axios.get(`${process.env.TEAMS_URL}/players/${playerId}`, { headers: { Authorization: req.headers.authorization } });
   } catch (err) {
     if (err.response) return res.status(err.response.status).json(err.response.data);
     return res.status(502).json({ success: false, message: 'Teams service unavailable' });
