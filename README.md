@@ -51,9 +51,9 @@ TEAMS_URL=http://localhost:3002
 Install dependencies:
 
 ```bash
-npm --prefix auth-service install
-npm --prefix teams-service install
-npm --prefix payment-service install
+cd auth-service && npm install
+cd teams-service && npm install
+cd payment-service && npm install
 ```
 
 Start the three services from three separate terminals, at the project root:
@@ -70,10 +70,6 @@ cd payment-service && npm run dev
 ```
 
 Run each service from its own folder (as shown): each `server.js` loads the root `.env` via `dotenv.config({ path: '../.env' })`.
-
-Recommended order: `auth-service`, then `teams-service`, then `payment-service`.
-
-Quick check: the services listen on `http://localhost:3001`, `http://localhost:3002`, and `http://localhost:3003`.
 
 ## Main endpoints
 
@@ -105,13 +101,3 @@ Players:
 - `GET /payments/my-payments` — payments of the logged-in player
 - `POST /payments` — create a payment (admin)
 - `PUT /payments/:id/paid` — mark a payment as paid (admin)
-
-## Postman collections
-
-Test collections are available in:
-
-- `auth-service/postman/auth-service.postman_collection.json`
-- `teams-service/postman/teams-service.postman_collection.json`
-- `payment-service/postman/payment-service.postman_collection.json`
-
-Run the collections in order (`auth-service`, `teams-service`, `payment-service`) with the Postman Runner.
