@@ -6,6 +6,8 @@ import axios from 'axios';
 
 const router = Router();
 
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
+
 router.get('/', authenticate, async (_req, res) => {
   const players = await Player.find({ deletedAt: null });
   res.status(200).json({ success: true, players });
@@ -26,19 +28,23 @@ router.get('/user/:userId', authenticate, async (req, res) => {
 });
 
 router.post('/', authenticate, authorize('admin'), async (req, res) => {
-  const { name, userId, teamId, position } = req.body;
+  const body = req.body ?? {};
+  const name = text(body.name);
+  const userId = text(body.userId);
+  const teamId = text(body.teamId);
+  const position = text(body.position);
 
-  if (!name?.trim() || !userId?.trim() || !teamId?.trim() || !position?.trim()) {
+  if (!name || !userId || !teamId || !position) {
     return res.status(400).json({ success: false, message: 'All Inputs are required' });
   }
 
-  if (position !== undefined && !['goalkeeper', 'defender', 'midfielder', 'forward'].includes(position)) {
+  if (!['goalkeeper', 'defender', 'midfielder', 'forward'].includes(position)) {
     return res.status(400).json({ success: false, message: 'Position must be goalkeeper, defender, midfielder or forward' });
   }
 
   let userRes;
   try {
-    userRes = await axios.get(`http://localhost:3001/users/${userId}`);
+    userRes = await axios.get(`${process.env.AUTH_URL}/users/${userId}`, { headers: { Authorization: req.headers.authorization } });
   } catch (err) {
     if (err.response) return res.status(err.response.status).json(err.response.data);
     return res.status(502).json({ success: false, message: 'Auth service unavailable' });
@@ -76,20 +82,36 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
 });
 
 router.put('/:id', authenticate, authorize('admin'), async (req, res) => {
-  const { name, userId, teamId, position } = req.body;
+  const body = req.body ?? {};
+  const name = text(body.name);
+  const userId = text(body.userId);
+  const teamId = text(body.teamId);
+  const position = text(body.position);
+
+  if (!name || !userId || !teamId || !position) {
+    return res.status(400).json({ success: false, message: 'All Inputs are required' });
+  }
 
   const exists = await Player.findById(req.params.id);
   if (!exists || exists.deletedAt) return res.status(404).json({ success: false, message: 'Player Not Found' });
 
-  if (
-    !name?.trim() ||
-    !userId?.trim() ||
-    !teamId?.trim() ||
-    !position?.trim() ||
-    !['goalkeeper', 'defender', 'midfielder', 'forward'].includes(position)
-  ) {
-    return res.status(400).json({ success: false, message: 'All Inputs are required' });
+  if (!['goalkeeper', 'defender', 'midfielder', 'forward'].includes(position)) {
+    return res.status(400).json({ success: false, message: 'Position must be goalkeeper, defender, midfielder or forward' });
   }
+
+  let userRes;
+  try {
+    userRes = await axios.get(`${process.env.AUTH_URL}/users/${userId}`, { headers: { Authorization: req.headers.authorization } });
+  } catch (err) {
+    if (err.response) return res.status(err.response.status).json(err.response.data);
+    return res.status(502).json({ success: false, message: 'Auth service unavailable' });
+  }
+
+  const user = userRes.data.user;
+  if (user.name !== name) return res.status(400).json({ success: false, message: "A player's name must be the same as their user" });
+
+  const team = await Team.findById(teamId);
+  if (!team) return res.status(404).json({ success: false, message: 'Team Not Found' });
 
   try {
     const player = await Player.findByIdAndUpdate(req.params.id, { name, userId, teamId, position }, { new: true, runValidators: true });
